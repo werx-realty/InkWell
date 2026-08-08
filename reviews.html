@@ -111,6 +111,15 @@ footer{border-top:1px solid var(--border);padding:56px 0 40px}
 .socials svg{width:20px;height:20px}
 .copy{margin-top:30px;padding-top:24px;border-top:1px solid var(--border);text-align:center;color:var(--muted);font-size:13px}
 
+/* CURSOR SPOTLIGHT — recolors ONLY the text glyphs under the cursor */
+.txt-spot{position:absolute!important;top:0!important;left:0!important;right:auto!important;bottom:auto!important;width:100%;height:100%;margin:0!important;
+  pointer-events:none;opacity:0;transition:opacity .28s ease!important;transform:none!important;z-index:3;
+  -webkit-mask-image:radial-gradient(circle 100px at var(--mx,-999px) var(--my,-999px), #000 0%, #000 42%, rgba(0,0,0,.35) 64%, transparent 80%);
+          mask-image:radial-gradient(circle 100px at var(--mx,-999px) var(--my,-999px), #000 0%, #000 42%, rgba(0,0,0,.35) 64%, transparent 80%)}
+.txt-spot.force-red, .txt-spot.force-red *{color:#c0392b!important;-webkit-text-stroke-color:rgba(192,57,43,.2)!important}
+.txt-spot.force-white, .txt-spot.force-white *{color:#ffffff!important;-webkit-text-stroke-color:rgba(255,255,255,.2)!important}
+.txt-spot::before,.txt-spot::after{opacity:0!important}
+
 @media(max-width:1024px){.col:nth-child(3){display:none}.cols{max-width:720px}}
 @media(max-width:760px){
   .col:nth-child(2){display:none}
@@ -263,6 +272,34 @@ m.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>m.classList.re
     c.style.setProperty('--my', '-700px');
   });
 })();
+
+// Cursor spotlight: a colored circle that reveals ONLY on the text glyphs it passes over.
+if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches && window.matchMedia('(hover: hover)').matches){
+  // white text -> RED circle ; red accent text -> WHITE circle
+  const redTargets = '.rhead h1, .rhead p, .rtext, .rname, .rcta h2, .rcta p, .nav-links a:not(.btn), .copy, .foot-brand b';
+  const whiteTargets = '.kicker, .rrole';
+  const build = (sel, forceClass) => document.querySelectorAll(sel).forEach(el => {
+    if(el.querySelector(':scope > .txt-spot')) return;
+    if(getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    const ov = el.cloneNode(true);
+    ov.removeAttribute('id');
+    ov.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+    ov.querySelectorAll('.txt-spot').forEach(n => n.remove());
+    ov.classList.remove('reveal','in','d1','d2','d3');
+    ov.classList.add('txt-spot', forceClass);
+    ov.setAttribute('aria-hidden', 'true');
+    el.appendChild(ov);
+    el.addEventListener('pointermove', e => {
+      const r = el.getBoundingClientRect();
+      ov.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      ov.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    }, {passive:true});
+    el.addEventListener('pointerenter', () => { ov.style.opacity = '1'; });
+    el.addEventListener('pointerleave', () => { ov.style.opacity = '0'; });
+  });
+  build(redTargets, 'force-red');
+  build(whiteTargets, 'force-white');
+}
 </script>
 </body>
 </html>
